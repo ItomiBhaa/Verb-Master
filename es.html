@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verb Master (Edicion hispanoablantes)</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f8f9fa; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 10px;
+            margin: 0;
+        }
+        .container { 
+            background: white; 
+            padding: clamp(10px, 5%, 25px); 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 900px; 
+            box-sizing: border-box;
+        }
+        h1 { color: #2c3e50; text-align: center; font-size: clamp(1.5rem, 5vw, 2.2rem); margin-bottom: 5px; }
+        p { text-align: center; color: #666; margin-bottom: 20px; }
+        
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background-color: #4a90e2; color: white; padding: 12px; font-size: 0.85rem; text-transform: uppercase; }
+        td { border-bottom: 1px solid #eee; padding: 10px; text-align: center; }
+        
+        input { 
+            width: 90%; 
+            padding: 8px; 
+            border: 2px solid #ddd; 
+            border-radius: 6px; 
+            text-align: center; 
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        
+        input.correct { border-color: #27ae60; background-color: #eafaf1; }
+        input.incorrect { border-color: #e74c3c; background-color: #fdedec; }		
+		input.partial { border-color: #f39c12; background-color: #fef5e7; }
+		
+        
+        .feedback { display: block; font-size: 0.75rem; font-weight: bold; margin-top: 4px; height: 15px; }
+        .text-correct { color: #27ae60; }
+        .text-error { color: #e74c3c; }
+		.text-partial { color: #f39c12; }
+
+        .controls { 
+            display: flex; 
+            flex-wrap: wrap; 
+            justify-content: center; 
+            gap: 15px; 
+            margin-top: 25px; 
+        }
+        button { 
+            padding: 15px 25px; 
+            cursor: pointer; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            font-size: 1rem;
+            flex: 1;
+            min-width: 180px;
+            max-width: 300px;
+            transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.98); }
+        .btn-check { background-color: #27ae60; color: white; }
+        .btn-reset { background-color: #34495e; color: white; }
+        
+        .score { 
+            margin-top: 25px; 
+            text-align: center; 
+            font-size: 1.8rem; 
+            font-weight: bold; 
+            color: #2c3e50; 
+            padding: 20px;
+            background: #eef2f7;
+            border-radius: 12px;
+            border: 2px dashed #cbd5e0;
+        }
+    </style>
+</head>
+<body>
+
+	<br>
+	<img src="https://img.itch.zone/aW1nLzI2MDAyMzEyLnBuZw==/original/qyUbQ0.png"/>
+    <p>Rellena los huecos vacíos y pulsa "Corregir".</p>
+
+    <div class="container">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Base Form</th>
+                        <th>Past Simple</th>
+                        <th>Past Participle</th>
+                        <th>Meaning</th>
+                    </tr>
+                </thead>
+                <tbody id="gameBody"></tbody>
+            </table>
+        </div>
+
+        <div id="scoreDisplay" class="score">Nota: 0 / 10</div>
+
+        <div class="controls">
+            <button class="btn-reset" onclick="startGame()">Nuevos verbos</button>
+            <button class="btn-check" onclick="checkAnswers()">Corregir respuestas</button>
+        </div>
+    </div>
+
+    <script>
+	
+		const verbData = [
+{ "base_form": "be", "past_simple": "was / were", "past_participle": "been", "meaning": "ser / estar" },
+{ "base_form": "come", "past_simple": "came", "past_participle": "come", "meaning": "venir" },
+{ "base_form": "do", "past_simple": "did", "past_participle": "done", "meaning": "hacer" },
+{ "base_form": "go", "past_simple": "went", "past_participle": "gone", "meaning": "ir" },
+{ "base_form": "make", "past_simple": "made", "past_participle": "made", "meaning": "hacer / fabricar" },
+{ "base_form": "think", "past_simple": "thought", "past_participle": "thought", "meaning": "pensar" },
+{ "base_form": "write", "past_simple": "wrote", "past_participle": "written", "meaning": "escribir" },
+{ "base_form": "have", "past_simple": "had", "past_participle": "had", "meaning": "tener / haber" },
+{ "base_form": "read", "past_simple": "read / red", "past_participle": "read / red", "meaning": "leer" },
+{ "base_form": "eat", "past_simple": "ate", "past_participle": "eaten", "meaning": "comer" },
+{ "base_form": "choose", "past_simple": "chose", "past_participle": "chosen", "meaning": "elegir / escoger" },
+{ "base_form": "drink", "past_simple": "drank", "past_participle": "drunk", "meaning": "beber" },
+{ "base_form": "give", "past_simple": "gave", "past_participle": "given", "meaning": "dar / regalar" },
+{ "base_form": "grow", "past_simple": "grew", "past_participle": "grown", "meaning": "crecer / cultivar" }
+		];
+
+        function startGame() {
+            const tbody = document.getElementById('gameBody');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            tbody.innerHTML = '';
+            scoreDisplay.textContent = 'Nota: 0 / 10';
+            
+            // Seleccionar 10 verbos al azar
+            const shuffled = [...verbData].sort(() => 0.5 - Math.random()).slice(0, 10);
+
+            shuffled.forEach(verb => {
+                const tr = document.createElement('tr');
+                const keys = ['base_form', 'past_simple', 'past_participle', 'meaning'];
+                
+                // Forzamos exactamente 2 huecos por fila
+                const holeIndices = [];
+                while(holeIndices.length < 2) {
+                    const r = Math.floor(Math.random() * 4);
+                    if(!holeIndices.includes(r)) holeIndices.push(r);
+                }
+
+                keys.forEach((key, index) => {
+                    const td = document.createElement('td');
+                    if (holeIndices.includes(index)) {
+                        td.innerHTML = `
+                            <input type="text" data-answer="${verb[key]}" placeholder="...">
+                            <span class="feedback"></span>
+                        `;
+                    } else {
+                        td.textContent = verb[key];
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+function checkAnswers() {
+    const inputs = document.querySelectorAll('input');
+    let score = 0;
+    
+    inputs.forEach(input => {
+        const userVal = input.value.trim().toLowerCase();
+        let correctVal = input.dataset.answer.toLowerCase();
+        const feedback = input.nextElementSibling;
+
+        if (userVal === "") {
+            input.className = 'incorrect';
+            feedback.textContent = "✗ " + input.dataset.answer;
+            feedback.className = "feedback text-error";
+            return;
+        }
+
+        // --- NOUVELLE LOGIQUE POUR LES PARENTHÈSES ---
+        // On crée une version "simplifiée" de la réponse en supprimant les parenthèses et leur contenu
+        // Exemple: "aller (à cheval ou à bicyclette)" devient "aller"
+        const simplifiedCorrect = correctVal.replace(/\s*\(.*?\)\s*/g, "").trim();
+        
+        // On prépare la liste des réponses acceptées (mots séparés par / + version simplifiée)
+        let correctWords = correctVal.split('/').map(w => w.trim());
+        if (simplifiedCorrect && !correctWords.includes(simplifiedCorrect)) {
+            correctWords.push(simplifiedCorrect);
+        }
+        // ---------------------------------------------
+
+        const userWords = userVal.split('/').map(w => w.trim()).filter(w => w !== "");
+        const allWordsValid = userWords.length > 0 && userWords.every(word => correctWords.includes(word));
+
+        if (allWordsValid) {
+            // VERT : Si l'utilisateur a tapé exactement la réponse complète (avec parenthèses) ou toutes les variantes
+            if (userVal === correctVal || (correctVal.includes('/') && userWords.length === correctWords.filter(w => !w.includes('(')).length)) {
+                input.className = 'correct';
+                feedback.textContent = "✓";
+                feedback.className = "feedback text-correct";
+                score += 0.5;
+            } 
+            // ORANGE : Si l'utilisateur a tapé la version sans parenthèses (ex: "aller")
+            else {
+                input.className = 'partial';
+                feedback.textContent = input.dataset.answer;
+                feedback.className = "feedback text-partial";
+                score += 0.5;
+            }
+        } else {
+            input.className = 'incorrect';
+            feedback.textContent = "✗ " + input.dataset.answer;
+            feedback.className = "feedback text-error";
+        }
+    });
+
+    document.getElementById('scoreDisplay').textContent = `Nota: ${score.toFixed(1)} / 10`;
+    
+    if(score === 10) {
+        document.getElementById('scoreDisplay').style.color = '#27ae60';
+        document.getElementById('scoreDisplay').textContent += " 🌟 ¡Parfait!";
+    } else {
+        document.getElementById('scoreDisplay').style.color = '#2c3e50';
+    }
+}
+
+
+
+
+        window.onload = startGame;
+    </script>
+</body>
+</html>
